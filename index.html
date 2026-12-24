@@ -13,6 +13,8 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <!-- Arabic Font -->
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
   <script>
     tailwind.config = {
@@ -93,11 +95,26 @@
       .kpi-card[data-size="l"] { grid-column: span 2; }
     }
 
+
+    /* ===== Presentation Template Tab ===== */
+    #view-presentation { font-family: 'Cairo', 'IBM Plex Sans Arabic', sans-serif; }
+    .pres-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+    .pres-nav-btn { background:#00524D; color:#fff; border:none; border-radius:10px; padding:8px 16px; font-weight:700; font-size:13px; cursor:pointer; transition:0.15s; }
+    .pres-nav-btn:hover { background:#00344B; }
+    .pres-nav-btn:disabled { opacity:0.4; cursor:not-allowed; }
+    .pres-stage-wrap { overflow:auto; background:#e5e7eb; border-radius:14px; border:1px solid #d1d5db; padding:20px; display:flex; justify-content:center; }
+    .pres-stage { width:1280px; height:720px; transform-origin: top center; background:#fff; box-shadow:0 8px 30px rgba(0,0,0,0.12); border-radius:4px; overflow:hidden; position:relative; }
+    .pres-slide { width:1280px; height:720px; display:none; box-sizing:border-box; }
+    .pres-slide.active { display:flex; flex-direction:column; }
+    .pres-dots { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+    .pres-dot { width:10px; height:10px; border-radius:50%; background:#cbd5e1; cursor:pointer; transition:0.15s; }
+    .pres-dot.active { background:#00524D; transform:scale(1.25); }
+    .pres-dot:hover { background:#38A089; }
     @media print {
-      .no-print { display: none !important; }
-      .print-only-header { display: flex !important; }
-      body { background: #fff; }
-      .mc-card { box-shadow: none; border: 1px solid #CBD5E1; break-inside: avoid; }
+      #view-presentation .pres-toolbar, #view-presentation .pres-dots, .no-print { display:none !important; }
+      #view-presentation .pres-stage-wrap { background:none; border:none; padding:0; overflow:visible; }
+      #view-presentation .pres-stage { box-shadow:none; transform:none !important; width:100% !important; height:auto !important; }
+      #view-presentation .pres-slide { display:flex !important; page-break-after:always; width:100%; height:auto; min-height:720px; }
     }
   </style>
 </head>
@@ -199,6 +216,7 @@
         <div class="flex flex-wrap gap-2">
           <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn tab-active px-4 py-2 rounded-lg text-sm font-bold border border-slate-300 transition">📊 لوحة المؤشرات</button>
           <button onclick="switchTab('exec')" id="tab-exec" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">📋 الملخص التنفيذي</button>
+          <button onclick="switchTab('presentation')" id="tab-presentation" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">📑 العرض التقديمي</button>
           <button onclick="switchTab('matrix')" id="tab-matrix" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">📋 المصفوفة التفصيلية</button>
           <button onclick="switchTab('entry')" id="tab-entry" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">✏️ إدخال البيانات</button>
           <button onclick="switchTab('settings')" id="tab-settings" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">⚙️ إدارة الفريق والمستهدفات</button>
@@ -523,6 +541,35 @@
           <div class="text-[11px] text-slate-500 mt-0.5">من <span id="execKpiTargetVal">0</span></div>
         </div>
       </section>
+    </div>
+
+    <!-- ==================== VIEW: PRESENTATION TEMPLATE ==================== -->
+    <div id="view-presentation" class="hidden space-y-4">
+      <section class="mc-card p-4">
+        <div class="pres-toolbar">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">📑</span>
+            <div>
+              <h2 class="text-base font-bold text-mc-navy">قالب العرض التقديمي التنفيذي</h2>
+              <p class="text-[11px] text-slate-500 font-medium">الأرقام مربوطة مباشرة ببيانات اللوحة حسب المرشحات النشطة</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <button type="button" class="pres-nav-btn" id="presPrevBtn" onclick="presNav(-1)">◀ السابق</button>
+            <span id="presCounter" class="text-sm font-bold text-mc-navy px-2">1 / 7</span>
+            <button type="button" class="pres-nav-btn" id="presNextBtn" onclick="presNav(1)">التالي ▶</button>
+            <button type="button" class="pres-nav-btn" style="background:#00344B" onclick="presFullscreen()">⛶ ملء الشاشة</button>
+            <button type="button" class="pres-nav-btn" style="background:#006D86" onclick="window.print()">🖨️ طباعة الشرائح</button>
+          </div>
+        </div>
+        <div class="pres-dots mt-3 no-print" id="presDots"></div>
+      </section>
+
+      <div class="pres-stage-wrap" id="presStageWrap">
+        <div class="pres-stage" id="presStage">
+          <!-- slides injected by renderPresentation() -->
+        </div>
+      </div>
     </div>
 
     <!-- ==================== VIEW: MATRIX ==================== -->
@@ -1010,15 +1057,15 @@
     };
     const ROLE_PERMS = {
       admin: {
-        tabs: ['dashboard', 'exec', 'matrix', 'entry', 'settings'],
+        tabs: ['dashboard', 'exec', 'presentation', 'matrix', 'entry', 'settings'],
         actions: ['edit_entry', 'import_excel', 'import_json', 'edit_settings', 'clear_all', 'reset_demo', 'manage_users']
       },
       editor: {
-        tabs: ['dashboard', 'exec', 'matrix', 'entry'],
+        tabs: ['dashboard', 'exec', 'presentation', 'matrix', 'entry'],
         actions: ['edit_entry', 'import_excel']
       },
       viewer: {
-        tabs: ['dashboard', 'exec', 'matrix'],
+        tabs: ['dashboard', 'exec', 'presentation', 'matrix'],
         actions: []
       }
     };
@@ -1102,7 +1149,7 @@
       }
 
       // Tabs visibility
-      ['dashboard', 'exec', 'matrix', 'entry', 'settings'].forEach(t => {
+      ['dashboard', 'exec', 'presentation', 'matrix', 'entry', 'settings'].forEach(t => {
         const btn = document.getElementById('tab-' + t);
         if (btn) btn.classList.toggle('hidden', !canAccessTab(t));
       });
@@ -1363,11 +1410,13 @@
 
       document.getElementById('view-dashboard').classList.toggle('hidden', tab !== 'dashboard');
       document.getElementById('view-exec').classList.toggle('hidden', tab !== 'exec');
+      document.getElementById('view-presentation').classList.toggle('hidden', tab !== 'presentation');
       document.getElementById('view-matrix').classList.toggle('hidden', tab !== 'matrix');
       document.getElementById('view-entry').classList.toggle('hidden', tab !== 'entry');
       document.getElementById('view-settings').classList.toggle('hidden', tab !== 'settings');
 
       if (tab === 'exec') renderExecutiveSummary(compute());
+      if (tab === 'presentation') renderPresentation(compute());
       if (tab === 'matrix') renderMatrix('current');
       if (tab === 'entry') renderEntry();
       if (tab === 'settings') renderSettings();
@@ -1626,6 +1675,323 @@ if(false) document.getElementById('periodComparisonNote').textContent = isMonthl
       return sign + p.toFixed(1) + '%';
     }
 
+
+    // =====================================================
+    // PRESENTATION TEMPLATE (7 slides – live data)
+    // =====================================================
+    let presIndex = 0;
+    const PRES_TOTAL = 7;
+
+    function fmtN(n) {
+      if (n === null || n === undefined || isNaN(n)) return '—';
+      return Number(n).toLocaleString('en-US', { maximumFractionDigits: 1 });
+    }
+
+    function presNav(delta) {
+      presIndex = Math.max(0, Math.min(PRES_TOTAL - 1, presIndex + delta));
+      updatePresUI();
+    }
+
+    function presGo(i) {
+      presIndex = i;
+      updatePresUI();
+    }
+
+    function updatePresUI() {
+      const slides = document.querySelectorAll('#presStage .pres-slide');
+      slides.forEach((s, i) => s.classList.toggle('active', i === presIndex));
+      const dots = document.querySelectorAll('#presDots .pres-dot');
+      dots.forEach((d, i) => d.classList.toggle('active', i === presIndex));
+      const counter = document.getElementById('presCounter');
+      if (counter) counter.textContent = (presIndex + 1) + ' / ' + PRES_TOTAL;
+      const prev = document.getElementById('presPrevBtn');
+      const next = document.getElementById('presNextBtn');
+      if (prev) prev.disabled = presIndex === 0;
+      if (next) next.disabled = presIndex === PRES_TOTAL - 1;
+      scalePresStage();
+    }
+
+    function scalePresStage() {
+      const wrap = document.getElementById('presStageWrap');
+      const stage = document.getElementById('presStage');
+      if (!wrap || !stage) return;
+      const avail = wrap.clientWidth - 40;
+      const scale = Math.min(1, avail / 1280);
+      stage.style.transform = 'scale(' + scale + ')';
+      stage.style.marginBottom = ((scale - 1) * 720) + 'px';
+    }
+
+    function presFullscreen() {
+      const el = document.getElementById('presStageWrap');
+      if (!el) return;
+      if (document.fullscreenElement) document.exitFullscreen();
+      else el.requestFullscreen?.();
+    }
+
+    window.addEventListener('resize', () => {
+      if (state.tab === 'presentation') scalePresStage();
+    });
+
+    function renderPresentation(m) {
+      if (!m) m = compute();
+      const stage = document.getElementById('presStage');
+      const dotsEl = document.getElementById('presDots');
+      if (!stage) return;
+
+      const tot = m.totAllCur || 0;
+      const eng = m.totEngCur || 0;
+      const shr = m.totShrCur || 0;
+      const target = m.effectiveTarget || 0;
+      const pct = target > 0 ? (tot / target * 100) : 0;
+      const engPct = tot > 0 ? (eng / tot * 100) : 0;
+      const shrPct = tot > 0 ? (shr / tot * 100) : 0;
+      const empCount = APP.employees.length || 1;
+      const avgProd = empCount > 0 ? (tot / empCount) : 0;
+
+      // Top 3 performers by total
+      const ranked = [...(m.empSummary || [])]
+        .map(e => ({ name: e.name, tot: (e.tCur || 0) }))
+        .sort((a, b) => b.tot - a.tot);
+      const top1 = ranked[0] || { name: '—', tot: 0 };
+      const top2 = ranked[1] || { name: '—', tot: 0 };
+      const top3 = ranked[2] || { name: '—', tot: 0 };
+
+      // Task totals (top 4 by volume)
+      const tasks = [...(m.taskSummary || [])]
+        .map(t => ({ name: t.name, tot: (t.tCur || 0) }))
+        .sort((a, b) => b.tot - a.tot);
+      const t1 = tasks[0] || { name: '—', tot: 0 };
+      const t2 = tasks[1] || { name: '—', tot: 0 };
+      const t3 = tasks[2] || { name: '—', tot: 0 };
+      const t4 = tasks[3] || { name: '—', tot: 0 };
+
+      // Monthly peak
+      const months = m.monthlyTrend || [];
+      let peak = { name: '—', tot: 0, idx: -1 };
+      months.forEach((x, i) => {
+        if ((x.tot || 0) > peak.tot) peak = { name: x.name, tot: x.tot, idx: i };
+      });
+      const maxMonth = Math.max(1, ...months.map(x => x.tot || 0));
+
+      // SVG area points for monthly chart (y inverted: 240 bottom, 30 top)
+      const pts = months.map((x, i) => {
+        const xPos = 40 + i * (1020 / Math.max(1, months.length - 1));
+        const yPos = 240 - ((x.tot || 0) / maxMonth) * 200;
+        return { x: xPos, y: yPos, tot: x.tot || 0, name: x.name };
+      });
+      const polyLine = pts.map(p => p.x + ',' + p.y).join(' ');
+      const polyFill = polyLine + (pts.length ? ' ' + pts[pts.length-1].x + ',240 40,240' : '');
+      const peakPt = pts[peak.idx] || { x: 610, y: 36 };
+
+      // Gauge arc approx for pct (semi-circle)
+      // base path from left to right; we clip visually by percentage text mainly
+
+      const G = '#0d5c40', GD = '#0a3b2b', GOLD = '#c9a050', MUTED = '#475569';
+
+      stage.innerHTML = `
+<!-- SLIDE 1: Title -->
+<div class="pres-slide active" data-i="0" style="padding:64px 80px;background:#fafcfb;justify-content:center;align-items:flex-start;">
+  <div style="width:72px;height:6px;background:${GOLD};margin:0 0 28px 0;"></div>
+  <p style="font-size:20px;font-weight:700;color:${G};margin:0 0 12px 0;">وزارة التجارة - منطقة مكة المكرمة</p>
+  <p style="font-size:18px;font-weight:700;color:${GOLD};margin:0 0 20px 0;">التقرير التنفيذي (محدث)</p>
+  <h1 style="font-size:52px;font-weight:800;color:${GD};margin:0;line-height:1.25;max-width:900px;">تقرير الأداء التنفيذي لمكافحة التستر 2026</h1>
+  <p style="font-size:20px;color:${MUTED};margin:24px 0 0 0;max-width:720px;line-height:1.5;">نسخة الأرقام الفعلية المحدثة من لوحة المؤشرات — القفزة التشغيلية وأثر المتابعة المستمرة</p>
+  <div style="width:140px;height:4px;background:${G};margin:40px 0 0 0;"></div>
+</div>
+
+<!-- SLIDE 2: Big Number -->
+<div class="pres-slide" data-i="1" style="padding:48px 64px;background:#ffffff;">
+  <h2 style="font-size:32px;font-weight:800;color:${GD};margin:0 0 12px 0;">تجاوز قياسي للمستهدفات التشغيلية</h2>
+  <div style="width:64px;height:4px;background:${GOLD};margin:0 0 28px 0;"></div>
+  <div style="flex:1;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:40px;">
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+      <svg viewBox="0 0 300 170" width="400" height="220" aria-label="مؤشر نسبة الإنجاز">
+        <path d="M 30 150 A 120 120 0 0 1 270 150" fill="none" stroke="#e5e7eb" stroke-width="26" stroke-linecap="round"></path>
+        <path d="M 30 150 A 120 120 0 0 1 258 95" fill="none" stroke="${G}" stroke-width="26" stroke-linecap="round"></path>
+        <path d="M 225 56 A 120 120 0 0 1 270 150" fill="none" stroke="${GOLD}" stroke-width="26" stroke-linecap="round"></path>
+      </svg>
+      <p style="font-size:72px;font-weight:800;color:${GD};margin:-100px 0 0 0;line-height:1;">${fmtN(pct)}%</p>
+      <p style="font-size:18px;font-weight:700;color:${GOLD};margin:12px 0 0 0;">نسبة تحقيق المستهدف المعتمد</p>
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:24px;justify-content:center;">
+      <div style="background:#f4f7f5;border-radius:14px;padding:24px 28px;">
+        <p style="font-size:16px;color:${MUTED};margin:0 0 6px 0;">إجمالي العمليات المنجزة</p>
+        <p style="font-size:44px;font-weight:800;color:${GD};margin:0;">${fmtN(tot)} عملية</p>
+      </div>
+      <div style="background:#f4f7f5;border-radius:14px;padding:24px 28px;">
+        <p style="font-size:16px;color:${MUTED};margin:0 0 6px 0;">المستهدف المرجعي الكلي</p>
+        <p style="font-size:44px;font-weight:800;color:${GOLD};margin:0;">${fmtN(target)} عملية</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 3: Operational Focus -->
+<div class="pres-slide" data-i="2" style="padding:48px 64px;background:#f8faf9;">
+  <h2 style="font-size:32px;font-weight:800;color:${GD};margin:0 0 12px 0;">التركيز التشغيلي نحو الإنجاز المباشر</h2>
+  <div style="width:64px;height:4px;background:${GOLD};margin:0 0 36px 0;"></div>
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:40px;">
+    <div style="width:100%;">
+      <div style="display:flex;width:100%;height:72px;border-radius:12px;overflow:hidden;">
+        <div style="width:${Math.max(8, engPct).toFixed(1)}%;background:${G};display:flex;align-items:center;justify-content:center;">
+          <p style="font-size:24px;font-weight:800;color:#fff;margin:0;">${fmtN(engPct)}%</p>
+        </div>
+        <div style="width:${Math.max(8, shrPct).toFixed(1)}%;background:${GOLD};display:flex;align-items:center;justify-content:center;">
+          <p style="font-size:18px;font-weight:800;color:${GD};margin:0;">${fmtN(shrPct)}%</p>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:28px;width:100%;">
+      <div style="flex:1;background:#fff;border-radius:14px;padding:32px;">
+        <div style="font-size:28px;margin:0 0 12px 0;">🎯</div>
+        <h3 style="font-size:22px;font-weight:700;color:${GD};margin:0 0 8px 0;">الإنجاز المباشر</h3>
+        <p style="font-size:44px;font-weight:800;color:${G};margin:0 0 6px 0;">${fmtN(eng)}</p>
+        <p style="font-size:18px;color:${MUTED};margin:0;">المهام الجوهرية ذات التأثير المباشر</p>
+      </div>
+      <div style="flex:1;background:#fff;border-radius:14px;padding:32px;">
+        <div style="font-size:28px;margin:0 0 12px 0;">🤝</div>
+        <h3 style="font-size:22px;font-weight:700;color:${GD};margin:0 0 8px 0;">المشاركات الداعمة</h3>
+        <p style="font-size:44px;font-weight:800;color:${GOLD};margin:0 0 6px 0;">${fmtN(shr)}</p>
+        <p style="font-size:18px;color:${MUTED};margin:0;">الجهد التعاوني المساند للفرق</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 4: Task Engineering -->
+<div class="pres-slide" data-i="3" style="padding:48px 64px;background:#ffffff;">
+  <h2 style="font-size:32px;font-weight:800;color:${GD};margin:0 0 12px 0;">هندسة المهام والجهد التشغيلي الفعلي</h2>
+  <div style="width:64px;height:4px;background:${GOLD};margin:0 0 28px 0;"></div>
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:28px;">
+    <div style="display:flex;gap:20px;width:100%;">
+      <div style="flex:1;background:#f4f7f5;border-radius:14px;padding:24px 18px;text-align:center;">
+        <div style="font-size:26px;margin:0 0 10px 0;">💰</div>
+        <h3 style="font-size:18px;font-weight:700;color:${GD};margin:0 0 6px 0;">${t1.name}</h3>
+        <p style="font-size:36px;font-weight:800;color:${G};margin:0;">${fmtN(t1.tot)}</p>
+      </div>
+      <div style="flex:1;background:#f4f7f5;border-radius:14px;padding:24px 18px;text-align:center;">
+        <div style="font-size:26px;margin:0 0 10px 0;">✉️</div>
+        <h3 style="font-size:18px;font-weight:700;color:${GD};margin:0 0 6px 0;">${t2.name}</h3>
+        <p style="font-size:36px;font-weight:800;color:${G};margin:0;">${fmtN(t2.tot)}</p>
+      </div>
+      <div style="flex:1;background:#f4f7f5;border-radius:14px;padding:24px 18px;text-align:center;">
+        <div style="font-size:26px;margin:0 0 10px 0;">📝</div>
+        <h3 style="font-size:18px;font-weight:700;color:${GD};margin:0 0 6px 0;">${t3.name}</h3>
+        <p style="font-size:36px;font-weight:800;color:${GOLD};margin:0;">${fmtN(t3.tot)}</p>
+      </div>
+      <div style="flex:1;background:#f4f7f5;border-radius:14px;padding:24px 18px;text-align:center;">
+        <div style="font-size:26px;margin:0 0 10px 0;">🔍</div>
+        <h3 style="font-size:18px;font-weight:700;color:${GD};margin:0 0 6px 0;">${t4.name}</h3>
+        <p style="font-size:36px;font-weight:800;color:${GOLD};margin:0;">${fmtN(t4.tot)}</p>
+      </div>
+    </div>
+    <div style="background:${GD};border-radius:12px;padding:22px 32px;display:flex;align-items:center;gap:16px;">
+      <span style="font-size:24px;">💡</span>
+      <p style="font-size:19px;font-weight:600;color:#fff;margin:0;">نظرة استراتيجية: أعلى أنواع الأعمال حجماً أولوية لمشاريع الأتمتة المستقبلية</p>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 5: Top Performers -->
+<div class="pres-slide" data-i="4" style="padding:48px 64px;background:#f8faf9;">
+  <h2 style="font-size:32px;font-weight:800;color:${GD};margin:0 0 12px 0;">المحرك البشري: أبطال الأداء الاستثنائي</h2>
+  <div style="width:64px;height:4px;background:${GOLD};margin:0 0 28px 0;"></div>
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:28px;">
+    <div style="display:flex;gap:24px;width:100%;">
+      <div style="flex:1;background:#fff;border-radius:16px;padding:32px 24px;text-align:center;">
+        <div style="font-size:34px;margin:0 0 12px 0;">🏆</div>
+        <p style="font-size:16px;font-weight:700;color:${GOLD};margin:0 0 4px 0;">المركز الأول</p>
+        <h3 style="font-size:24px;font-weight:800;color:${GD};margin:0 0 8px 0;">${top1.name}</h3>
+        <p style="font-size:40px;font-weight:800;color:${G};margin:0;">${fmtN(top1.tot)} عملية</p>
+      </div>
+      <div style="flex:1;background:#fff;border-radius:16px;padding:28px 20px;text-align:center;">
+        <div style="font-size:30px;margin:0 0 12px 0;">🥈</div>
+        <p style="font-size:16px;font-weight:700;color:#64748b;margin:0 0 4px 0;">المركز الثاني</p>
+        <h3 style="font-size:22px;font-weight:800;color:${GD};margin:0 0 8px 0;">${top2.name}</h3>
+        <p style="font-size:36px;font-weight:800;color:${G};margin:0;">${fmtN(top2.tot)} عملية</p>
+      </div>
+      <div style="flex:1;background:#fff;border-radius:16px;padding:28px 20px;text-align:center;">
+        <div style="font-size:30px;margin:0 0 12px 0;">🥉</div>
+        <p style="font-size:16px;font-weight:700;color:#b45309;margin:0 0 4px 0;">المركز الثالث</p>
+        <h3 style="font-size:22px;font-weight:800;color:${GD};margin:0 0 8px 0;">${top3.name}</h3>
+        <p style="font-size:36px;font-weight:800;color:${G};margin:0;">${fmtN(top3.tot)} عملية</p>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:center;gap:56px;align-items:center;background:#e8f0ec;border-radius:12px;padding:18px 32px;">
+      <p style="font-size:20px;font-weight:700;color:${GD};margin:0;">القوة التشغيلية: ${empCount} موظفاً</p>
+      <p style="font-size:20px;font-weight:700;color:${G};margin:0;">متوسط الإنتاجية: ${fmtN(avgProd)} عملية/موظف</p>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 6: Monthly Timeline -->
+<div class="pres-slide" data-i="5" style="padding:48px 64px;background:#ffffff;">
+  <h2 style="font-size:32px;font-weight:800;color:${GD};margin:0 0 12px 0;">الذروة التشغيلية والمسار الزمني للأداء</h2>
+  <div style="width:64px;height:4px;background:${GOLD};margin:0 0 20px 0;"></div>
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;">
+    <div style="display:flex;justify-content:center;">
+      <div style="background:#fdf8ee;border-radius:10px;padding:10px 24px;text-align:center;">
+        <p style="font-size:20px;font-weight:800;color:${GD};margin:0;">ذروة النشاط في ${peak.name}: ${fmtN(peak.tot)} عملية</p>
+      </div>
+    </div>
+    <div style="width:100%;display:flex;flex-direction:column;align-items:center;">
+      <svg viewBox="0 0 1100 260" width="1100" height="240" aria-label="المسار الزمني الشهري">
+        <line x1="20" y1="240" x2="1080" y2="240" stroke="#cbd5e1" stroke-width="2"></line>
+        <line x1="20" y1="180" x2="1080" y2="180" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="6,6"></line>
+        <line x1="20" y1="120" x2="1080" y2="120" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="6,6"></line>
+        <line x1="20" y1="60" x2="1080" y2="60" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="6,6"></line>
+        <polygon points="${polyFill}" fill="#d1fae5" fill-opacity="0.7"></polygon>
+        <polyline points="${polyLine}" fill="none" stroke="${G}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></polyline>
+        <line x1="${peakPt.x}" y1="${peakPt.y}" x2="${peakPt.x}" y2="240" stroke="${GOLD}" stroke-width="2" stroke-dasharray="5,5"></line>
+        <circle cx="${peakPt.x}" cy="${peakPt.y}" r="9" fill="${GOLD}" stroke="#fff" stroke-width="3"></circle>
+      </svg>
+      <div style="display:flex;justify-content:space-between;width:1060px;margin:8px 0 0 0;">
+        ${months.map((x, i) => `<p style="font-size:14px;font-weight:${i===peak.idx?'800':'600'};color:${i===peak.idx?GOLD:MUTED};margin:0;">${x.name || ''}</p>`).join('')}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 7: Future Outlook -->
+<div class="pres-slide" data-i="6" style="padding:48px 64px;background:#fafcfb;">
+  <h2 style="font-size:32px;font-weight:800;color:${GD};margin:0 0 12px 0;">الآفاق المستقبلية والخطوات القادمة (2027 وما بعدها)</h2>
+  <div style="width:64px;height:4px;background:${GOLD};margin:0 0 32px 0;"></div>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;">
+    <div style="display:flex;gap:28px;width:100%;">
+      <div style="flex:1;background:#fff;border-radius:16px;padding:30px 24px;text-align:center;">
+        <div style="width:72px;height:72px;border-radius:50%;background:${GD};border:4px solid ${GOLD};display:flex;align-items:center;justify-content:center;margin:0 auto 16px auto;font-size:28px;">⚙️</div>
+        <p style="font-size:15px;font-weight:700;color:${GOLD};margin:0 0 6px 0;">الخطوة 01</p>
+        <h3 style="font-size:22px;font-weight:700;color:${GD};margin:0 0 8px 0;">أتمتة المهام الكثيفة</h3>
+        <p style="font-size:17px;color:${MUTED};margin:0;">أتمتة أعلى أنواع الأعمال حجماً والمتكررة</p>
+      </div>
+      <div style="flex:1;background:#fff;border-radius:16px;padding:30px 24px;text-align:center;">
+        <div style="width:72px;height:72px;border-radius:50%;background:${GD};border:4px solid ${GOLD};display:flex;align-items:center;justify-content:center;margin:0 auto 16px auto;font-size:28px;">👥</div>
+        <p style="font-size:15px;font-weight:700;color:${GOLD};margin:0 0 6px 0;">الخطوة 02</p>
+        <h3 style="font-size:22px;font-weight:700;color:${GD};margin:0 0 8px 0;">استدامة المورد البشري</h3>
+        <p style="font-size:17px;color:${MUTED};margin:0;">توازن الأحمال لحماية كادر الفريق</p>
+      </div>
+      <div style="flex:1;background:#fff;border-radius:16px;padding:30px 24px;text-align:center;">
+        <div style="width:72px;height:72px;border-radius:50%;background:${GD};border:4px solid ${GOLD};display:flex;align-items:center;justify-content:center;margin:0 auto 16px auto;font-size:28px;">📈</div>
+        <p style="font-size:15px;font-weight:700;color:${GOLD};margin:0 0 6px 0;">الخطوة 03</p>
+        <h3 style="font-size:22px;font-weight:700;color:${GD};margin:0 0 8px 0;">خط الأساس الجديد</h3>
+        <p style="font-size:17px;color:${MUTED};margin:0;">ترقية المستهدفات وفق القدرات الفعلية</p>
+      </div>
+    </div>
+  </div>
+  <p style="font-size:15px;font-weight:700;color:${G};text-align:center;margin:20px 0 0 0;">وزارة التجارة | إدارة مكافحة التستر | كفاءة تشغيلية تصنع الفرق</p>
+</div>
+`;
+
+      // dots
+      if (dotsEl) {
+        dotsEl.innerHTML = Array.from({length: PRES_TOTAL}, (_, i) =>
+          `<span class="pres-dot${i===presIndex?' active':''}" onclick="presGo(${i})" title="شريحة ${i+1}"></span>`
+        ).join('');
+      }
+      presIndex = Math.min(presIndex, PRES_TOTAL - 1);
+      updatePresUI();
+    }
+
     function renderExecutiveSummary(m) {
       const el = document.getElementById('execSummaryText');
       const hl = document.getElementById('execSummaryHighlights');
@@ -1847,6 +2213,8 @@ if(false) document.getElementById('periodComparisonNote').textContent = isMonthl
 
       renderExecutiveSummary(m);
       renderCharts(m);
+      if (state.tab === 'presentation') renderPresentation(m);
+      if (state.tab === 'exec') renderExecutiveSummary(m);
       renderTables(m);
     }
 
